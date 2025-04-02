@@ -1,10 +1,10 @@
 ﻿#include "test.h"
-#include "MyLogger.h"
+#include "MyLoggerAPI.h"
 test::test(QWidget *parent)
     : QMainWindow(parent)
 {
     ui.setupUi(this);
-   MyLogger::getInstance().bindQtWidget(ui.textBrowser);
+    MyLogger_BindBrowser(ui.textBrowser);
 
 }
 
