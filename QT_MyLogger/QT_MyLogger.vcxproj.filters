@@ -32,5 +32,8 @@
     <ClInclude Include="include\MyLogger.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\MyLoggerAPI.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

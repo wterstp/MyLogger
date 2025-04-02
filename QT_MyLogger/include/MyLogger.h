@@ -1,93 +1,87 @@
-﻿// MyLogger.h
+﻿// MyLogger.h (内部头文件)
 #ifndef MYLOGGER_H
 #define MYLOGGER_H
 
-// --- DLL Export/Import Macros ---
-#ifdef MYLOGGER_EXPORTS // Defined by the DLL project during build
+// --- DLL 导出/导入宏 ---
+// 在 MyLogger.cpp 中定义 MYLOGGER_EXPORTS 来导出
+#ifdef MYLOGGER_EXPORTS
 #define MYLOGGER_API __declspec(dllexport)
-#else // Defined by projects using the DLL
+#else
 #define MYLOGGER_API __declspec(dllimport)
 #endif
 
-// --- Standard Library Includes ---
-#include <string>    // For std::string used in interfaces and macros
-#include <memory>    // For std::unique_ptr (Pimpl)
-#include <iostream>  // For std::cerr used in macro error handling
-#include <exception> // For std::exception used in macro error handling
+// --- 标准库包含 ---
+#include <string>
+#include <memory> // For std::unique_ptr
 
-// --- Include for fmt-style macros ---
-// Users of the DLL need access to fmt::format at compile time via these macros.
-// Ensure the user's project includes spdlog correctly, or provide fmt headers.
-// We include the necessary part of fmt directly for the macros.
-// This assumes spdlog (which bundles fmt) is correctly set up in the include paths.
-#include <spdlog/fmt/fmt.h> // For fmt::format and FMT_STRING
-
-// --- Qt Forward Declarations and Includes (Conditional) ---
+// --- Qt 类前向声明 (如果启用 Qt) ---
 #ifdef QT_CORE_LIB
-// Forward declare Qt classes used in the public interface
 class QTextBrowser;
 class QTextEdit;
-// QMutex is used internally by MyLoggerImpl, no need to forward declare for public API
-// Include necessary Qt headers for types used in the public interface or macros
-#include <QString>   // Although not directly in API, Qt sinks might use it implicitly
-#include <QtGlobal>  // For Q_OS_* macros or other Qt utilities if needed
+// 包含 Qt 头文件，因为 MyLogger 类的方法签名需要它们
+#include <QString>   // 某些 Qt 功能可能隐式需要
+#include <QtGlobal>  // Qt 全局定义和宏
 #endif
 
-// --- Log Level Enum ---
-// Defines the severity levels for logging messages.
+// --- 日志级别枚举 ---
+// 定义日志消息的严重性级别
 enum class LogLevel {
-	Trace,    // Detailed diagnostic information
-	Debug,    // Information useful for debugging
-	Info,     // General operational information
-	Warn,     // Potential issues or unusual situations
-	Error,    // Errors that prevent specific operations but not application failure
-	Critical, // Severe errors causing application failure
-	Off       // Disable logging
+	Trace,    // 非常详细的诊断信息
+	Debug,    // 用于调试的信息
+	Info,     // 一般操作信息
+	Warn,     // 潜在问题或异常情况
+	Error,    // 阻止特定操作但不会导致应用程序失败的错误
+	Critical, // 导致应用程序失败的严重错误
+	Off       // 关闭日志记录
 };
 
-// --- Forward Declaration for Pimpl ---
-// Hides the implementation details from the header file.
+// --- Pimpl 实现类前向声明 ---
+// 隐藏实现细节
 class MyLoggerImpl;
 
-// --- MyLogger Class Definition ---
-// Singleton class providing the logging interface.
+// --- MyLogger 类定义 ---
+// 提供日志功能的单例类 (主要供内部实现使用)
+// 这个类本身不再需要导出，但保留 MYLOGGER_API 以兼容旧用法或未来扩展
 class MYLOGGER_API MyLogger
 {
 private:
-	std::unique_ptr<MyLoggerImpl> pimpl; // Pointer to implementation
-	bool loggingEnabled;                 // Master switch for logging
+	std::unique_ptr<MyLoggerImpl> pimpl; // 指向实现的指针 (Pimpl Idiom)
+	bool loggingEnabled;                 // 日志总开关
 
-	// Private constructor and deleted copy operations enforce Singleton pattern
+	// 私有构造函数和删除的拷贝操作，强制单例模式
 	MyLogger();
 	MyLogger(const MyLogger&) = delete;
 	MyLogger& operator=(const MyLogger&) = delete;
 
 public:
-	// Get the single instance of the logger
+	// 获取日志记录器的唯一实例
 	static MyLogger& getInstance();
 
-	// Destructor (defined in cpp, uses default unique_ptr deletion)
+	// 析构函数 (在 cpp 中定义)
 	~MyLogger();
 
-	// Enable or disable logging globally
+	// 全局启用或禁用日志记录
 	void setLoggingEnabled(bool enabled);
 
-	// Check if logging is currently enabled
+	// 检查日志记录当前是否已启用
 	bool isLoggingEnabled() const;
 
+	// --- 新增: 设置最大文件数的内部公共方法 ---
+	// 这个方法由全局 C 风格 API MyLogger_SetMaxFiles 调用
+	void setMaxFilesInternal(int count);
+
 #ifdef QT_CORE_LIB
-	// Bind a QTextBrowser widget for displaying Qt logs
+	// 绑定 QTextBrowser 控件以显示 Qt 日志
 	void bindQtWidget(QTextBrowser* textBrowser);
 
-	// Bind a QTextEdit widget for displaying Qt logs
+	// 绑定 QTextEdit 控件以显示 Qt 日志
 	void bindQtWidget(QTextEdit* textEdit);
 #endif // QT_CORE_LIB
 
-	// --- Internal Logging Methods (Called by Macros) ---
-	// These are the non-template functions exported by the DLL.
-	// They receive the pre-formatted message string.
+	// --- 内部日志记录方法 ---
+	// 这些方法由 Internal_... C 风格 API 函数调用，接收预格式化的消息
 
-	// Log to file/console sink
+	// 记录到文件/控制台接收器
 	void log(LogLevel level, const char* file, int line, const char* function, const std::string& message);
 	void info(const char* file, int line, const char* function, const std::string& message);
 	void warn(const char* file, int line, const char* function, const std::string& message);
@@ -95,14 +89,14 @@ public:
 	void critical(const char* file, int line, const char* function, const std::string& message);
 
 #ifdef QT_CORE_LIB
-	// Log only to Qt sink
+	// 仅记录到 Qt 接收器
 	void qt_log(LogLevel level, const char* file, int line, const char* function, const std::string& message);
 	void qt_info(const char* file, int line, const char* function, const std::string& message);
 	void qt_warn(const char* file, int line, const char* function, const std::string& message);
 	void qt_error(const char* file, int line, const char* function, const std::string& message);
 	void qt_critical(const char* file, int line, const char* function, const std::string& message);
 
-	// Log to both file/console and Qt sinks
+	// 同时记录到文件/控制台和 Qt 接收器
 	void both_log(LogLevel level, const char* file, int line, const char* function, const std::string& message);
 	void both_info(const char* file, int line, const char* function, const std::string& message);
 	void both_warn(const char* file, int line, const char* function, const std::string& message);
@@ -111,204 +105,7 @@ public:
 #endif // QT_CORE_LIB
 
 private:
-	// Pimpl implementation details are hidden in the .cpp file
+	// Pimpl 实现细节隐藏在 .cpp 文件中
 };
-
-
-// --- Function Name Macro ---
-// Define __func__ if not available (e.g., older MSVC)
-#ifndef __func__
-#ifdef _MSC_VER
-#define __func__ __FUNCTION__
-#else
-// Assume C++11 __func__ or compatible compiler extension
-#define __func__ __func__
-#endif
-#endif
-
-// --- fmt-Style Logging Macros ---
-// These macros provide a convenient way to log messages using fmt::format syntax.
-// They capture source location information (__FILE__, __LINE__, __func__).
-// They check if logging is enabled before formatting and calling the logger.
-// Error handling for fmt::format exceptions is included.
-
-// --- File/Console Logging Macros ---
-#define LOG_INFO_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                /* Format the message using fmt::format */ \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                /* Call the logger's info method */ \
-                MyLogger::getInstance().info(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                /* Log formatting errors to standard error */ \
-                std::cerr << "MyLogger FMT Error (LOG_INFO_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_INFO_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0) // do-while(0) idiom for safe macro usage
-
-#define LOG_WARN_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().warn(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (LOG_WARN_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_WARN_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define LOG_ERROR_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().error(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (LOG_ERROR_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_ERROR_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define LOG_CRITICAL_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().critical(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (LOG_CRITICAL_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_CRITICAL_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-
-// --- Qt-Only Logging Macros ---
-#ifdef QT_CORE_LIB
-#define QT_INFO_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().qt_info(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (QT_INFO_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (QT_INFO_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define QT_WARN_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().qt_warn(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (QT_WARN_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (QT_WARN_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define QT_ERROR_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().qt_error(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (QT_ERROR_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (QT_ERROR_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define QT_CRITICAL_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().qt_critical(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (QT_CRITICAL_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (QT_CRITICAL_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-// --- Log to Both File/Console and Qt Macros ---
-#define LOG_BOTH_INFO_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().both_info(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_INFO_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_INFO_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define LOG_BOTH_WARN_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().both_warn(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_WARN_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_WARN_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define LOG_BOTH_ERROR_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().both_error(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_ERROR_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_ERROR_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#define LOG_BOTH_CRITICAL_FMT(fmt_str, ...) \
-    do { \
-        if (MyLogger::getInstance().isLoggingEnabled()) { \
-            try { \
-                std::string formatted_msg = fmt::format(FMT_STRING(fmt_str), ##__VA_ARGS__); \
-                MyLogger::getInstance().both_critical(__FILE__, __LINE__, __func__, formatted_msg); \
-            } catch (const std::exception& e) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_CRITICAL_FMT): " << e.what() << " in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } catch (...) { \
-                std::cerr << "MyLogger FMT Error (LOG_BOTH_CRITICAL_FMT): Unknown formatting error in " << __FILE__ << ":" << __LINE__ << std::endl; \
-            } \
-        } \
-    } while(0)
-
-#endif // QT_CORE_LIB
-
 
 #endif // MYLOGGER_H

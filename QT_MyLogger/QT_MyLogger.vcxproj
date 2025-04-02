@@ -115,6 +115,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\MyLogger.h" />
+    <ClInclude Include="include\MyLoggerAPI.h" />
     <ClInclude Include="qt_mylogger_global.h" />
     <ClCompile Include="MyLogger.cpp" />
   </ItemGroup>
