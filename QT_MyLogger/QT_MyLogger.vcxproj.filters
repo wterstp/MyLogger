@@ -29,7 +29,7 @@
     <ClCompile Include="MyLogger.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClInclude Include="MyLogger.h">
+    <ClInclude Include="include\MyLogger.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

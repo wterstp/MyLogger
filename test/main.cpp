@@ -6,7 +6,7 @@
 int main(int argc, char* argv[])
 {
 	QApplication a(argc, argv);
-	MyLogger::getInstance().setLoggingEnabled(false);
+	MyLogger::getInstance().setLoggingEnabled(true);
 	test w;
 	w.show();
 

@@ -1,7 +1,7 @@
 ﻿// MyLogger.cpp
 #define MYLOGGER_EXPORTS // 定义这个宏来导出符号
 
-#include "MyLogger.h" // 公共头文件
+#include "include\MyLogger.h" // 公共头文件
 
 // --- 实现细节 ---
 #define _CRT_SECURE_NO_WARNINGS

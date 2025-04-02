@@ -4,7 +4,7 @@ test::test(QWidget *parent)
     : QMainWindow(parent)
 {
     ui.setupUi(this);
-   // MyLogger::getInstance().bindQtWidget(ui.textBrowser);
+   MyLogger::getInstance().bindQtWidget(ui.textBrowser);
 
 }
 

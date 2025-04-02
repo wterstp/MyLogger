@@ -108,8 +108,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="include\MyLogger.h" />
     <ClInclude Include="qt_mylogger_global.h" />
-    <ClInclude Include="MyLogger.h" />
     <ClCompile Include="MyLogger.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
