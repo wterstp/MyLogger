@@ -60,22 +60,28 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
-    <IncludePath>G:\dingzeLin\Lib\spdlog\include;$(IncludePath)</IncludePath>
-    <LibraryPath>G:\dingzeLin\Lib\spdlog\lib;$(LibraryPath)</LibraryPath>
+    <IncludePath>.\include\;$(IncludePath)</IncludePath>
+    <LibraryPath>.\spdlogLib\spdlog1.15.2\lib\Debug;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
-    <IncludePath>G:\dingzeLin\Lib\spdlog\include;$(IncludePath)</IncludePath>
-    <LibraryPath>G:\dingzeLin\Lib\spdlog\lib;$(LibraryPath)</LibraryPath>
+    <IncludePath>.\include\;$(IncludePath)</IncludePath>
+    <LibraryPath>.\spdlogLib\spdlog1.15.2\lib\Release;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Link>
       <AdditionalDependencies>spdlogd.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <ClCompile>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Link>
       <AdditionalDependencies>spdlog.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <ClCompile>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="Configuration">
     <ClCompile>

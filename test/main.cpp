@@ -12,8 +12,8 @@ int main(int argc, char* argv[])
 
 	int b = 1;
 	QString aa = "hello";
-	LOG_INFO() << b;
-	QT_INFO() << b << aa.toStdString();
-	LOG_BOTH_INFO() << b << aa.toStdString();
+	LOG_INFO_FMT("{}", b);
+	QT_INFO_FMT("{}", b);
+
 	return a.exec();
 }
