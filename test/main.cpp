@@ -12,6 +12,7 @@ int main(int argc, char* argv[])
 
 	int b = 1;
 	QString aa = "hello";
+
 	LOG_BOTH_ERROR("{}:{}", aa.toStdString(),b);
 	
 
